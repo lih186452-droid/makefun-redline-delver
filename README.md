@@ -15,7 +15,7 @@ Open `game/index.html` directly in a modern browser. The entire game runs on a 1
 | Floors / chambers / biomes | 24 floors × 10 chambers = 240 chambers, 8 biomes |
 | Monsters | 60 species (6 passes × 10 bodies, drawn from 10 behaviours and 10 affixes), 288 starting monsters per run, 24 named bosses with 6 rotating patterns, 6 gilded-elite affixes |
 | Relics | 60 relics (20 effects × 3 trigger variants), 8 synergy tags, 10 other pickup types |
-| Floor content | 88 traps of 4 kinds, 48 locks (24 barred doors + 24 locked chests), 8 shrines, 6 merchants, 8 floor mutators, 4 bounty contracts, 12 feats |
+| Floor content | 88 traps of 4 kinds, 48 locks (24 barred doors + 24 locked chests), 24 ink wells (one centre-chamber refill of +14 blood-ink per floor), 8 shrines, 6 merchants, 8 floor mutators, 4 bounty contracts, 12 feats |
 
 ## The descent
 
