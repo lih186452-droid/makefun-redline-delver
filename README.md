@@ -1,4 +1,4 @@
-# REDLINE DELVER — Circle monsters, stitch them in red, spend your own blood-ink: 24 floors, 240 chambers, 24 bosses
+# REDLINE DELVER — Circle monsters, stitch them in red, spend your own blood-ink: 30 floors, 300 chambers, 30 bosses
 
 [![make.fun · best-dungeon-crawler-game-20261226-1200](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
 [![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/lih186452-droid/makefun-redline-delver/rank.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
@@ -12,18 +12,20 @@ Open `game/index.html` directly in a modern browser. The entire game runs on a 1
 
 | System | Count |
 | --- | --- |
-| Floors / chambers / biomes | 24 floors × 10 chambers = 240 chambers, 8 biomes |
-| Monsters | 70 species (7 passes × 10 bodies, drawn from 10 behaviours and 10 affixes), 288 starting monsters per run, 24 named bosses with 6 rotating patterns, 6 gilded-elite affixes |
-| Relics | 72 relics (24 effects × 3 trigger variants), 8 synergy tags, 10 other pickup types |
-| Floor content | 138 traps of 6 kinds (spike, slick ink, ember vent, snare rune, void maw that drags you in, ink leech that steals gold), 48 locks (24 barred doors + 24 locked chests), 24 ink wells (one centre-chamber refill of +14 blood-ink per floor), 24 ink-rift pairs (48 portals: step in to cross the sheet and exit with a +40% radius surge on your next circle blast), 1 ink-sprite companion (orbits you all run, zaps the nearest monster every 1.6s for 8+floor damage), 8 shrines, 6 merchants, 8 floor mutators, 4 bounty contracts, 12 feats |
+| Floors / chambers / biomes | 30 floors × 10 chambers = 300 chambers, 10 biomes |
+| Monsters | 90 species (9 passes × 10 bodies, drawn from 10 behaviours and 10 affixes), 390 starting monsters per run, 30 named bosses with 6 rotating patterns, 6 gilded-elite affixes |
+| Relics | 96 relics (32 effects × 3 trigger variants), 8 synergy tags, 10 other pickup types |
+| Floor content | 265 traps of 8 kinds (spike, slick ink, ember vent, snare rune, void maw that drags you in, ink leech that steals gold, frost vent that freezes your dash, magnet rune that drags you and your gold), 60 locks (30 barred doors + 30 locked chests), 30 ink wells (one centre-chamber refill of +14 blood-ink per floor), 30 ink-rift pairs (60 portals: step in to cross the sheet and exit with a +40% radius surge on your next circle blast), twin sprite companions (ink + ember sprites orbit you all run, each zaps a monster every 1.6s for 8+floor damage), an ink-frenzy meter (kills fill it; full = 6s of +50% blast radius and damage), a 100 BPM beat pulse (release a circle-blast on the pulse for +35% damage, dash on the pulse to halve its cooldown), duo boons (every pair of active synergy tags adds +12% blast damage and +6% radius), one cursed chest per floor (−12 blood-ink for a relic + 60 gold), 10 shrines, 8 merchants, 12 floor mutators, 6 bounty contracts, 16 feats |
 
 ## The descent
 
-- **24 seeded floors, 10 chambers each, 240 chambers per run.** Each sheet is a 5 × 2 grid. The run seed and floor number determine the name, door positions, hazards and contents. All 13 shared chamber boundaries have passages. The barred alcove is a recess within a chamber.
+**New in this build: ink frenzy + twin sprites.** Every kill fills the red frenzy meter under the sheet (+8, double under Moon Tithe); at 100 it unleashes 6 seconds of +50% circle-blast radius and damage. Two companions — the cyan ink sprite and the rose ember sprite — orbit you all run and each zaps a different monster every 1.6s (0.8s under Sprite Storm) for 8+floor damage. The run is now 30 floors through 10 biomes ending in the Blood Moon, with 90 species, 96 relics, 265 traps of 8 kinds, 12 mutators, 6 contracts and 16 feats.
+
+- **30 seeded floors, 10 chambers each, 300 chambers per run.** Each sheet is a 5 × 2 grid. The run seed and floor number determine the name, door positions, hazards and contents. All 13 shared chamber boundaries have passages. The barred alcove is a recess within a chamber.
 Floor generation is exact, not hand-placed. The sheet spans x 40-1240, y 116-580, so each chamber is 240 x 232 px and you start at the centre of chamber 0. One seeded generator (run seed XOR floor x 0x9e3779b9) rolls everything on the floor, name included (12 x 12 = 144 name pairs), so the same seed and floor always rebuild the same sheet. The 13 passages are 78-110 px wide: vertical gaps sit within +/-36 px of the chamber centre (80-110 px wide), horizontal gaps within +/-38 px (78-106 px), except gaps beside the vault chamber, pinned 32 px toward its outer edge. The vault is never chamber 0 or 5; its alcove is a 124 px-wide recess 70 px deep behind a 76 px barred door, with the relic 34 px inside the outer wall. Everything else stands on shuffled sockets: a 3 x 3 grid per chamber (offsets -61/0/+61 by -57/0/+57 px, jittered +/-5 px), popped one per occupant so nothing overlaps. The vault keeps only its outer row of 3 sockets, your start chamber keeps only sockets 80+ px from its centre, and the boss chamber (one of 3, 4, 8, 9, never the vault; boss at its centre) keeps only sockets over 72 px from centre. The exit socket is in chamber 4 or 9, the chest in 1, 2, 3, 6, 7 or 8 (never vault or boss), the first key is always in your start chamber, and seeded loot, shrine, merchant and traps draw sockets outside the boss chamber. Any chamber 1-9 besides the boss chamber whose 9 sockets are all still untouched after seeding gains a bonus gold coin, on top of the 2 seeded coins.
 
-- **8 biomes, 3 floors each.** Blueprint, Amber Archive, Verdigris, Bone Grey, Toxic Green, Violet Void, Ember Orange and Dark-red Deep each tint the drafting paper, HUD and floor plan. Every chamber is furnished with 2 to 3 line-art props in its biome's style (20 to 30 per floor): drafting tables and rolled plans, archive shelves and candelabra, valve wheels and copper tanks, sarcophagi and bone piles, mushroom clusters and barrels, crystal clusters and rune circles, braziers and anvils, altar slabs and blood-red rugs.
-- **70 named species.** Seven passes assign each of 10 bodies a different pairing of behaviour and affix. The 10 behaviours include pursuit, erratic flight, ambush, spitting, charging, summoning, phasing, healing, leaping and splitting. The 10 affixes change speed, inflict poison or frost, add fire shots, reduce damage, drain health, explode, shield, enlarge or spawn offspring. The pool grows from 5 species on floor 1 to all 70 on floor 16.
+- **10 biomes, 3 floors each.** Blueprint, Amber Archive, Verdigris, Bone Grey, Toxic Green, Violet Void, Ember Orange, Dark-red Deep, Ultraviolet Abyss and Blood Moon each tint the drafting paper, HUD and floor plan. Every chamber is furnished with 2 to 3 line-art props in its biome's style (20 to 30 per floor): drafting tables and rolled plans, archive shelves and candelabra, valve wheels and copper tanks, sarcophagi and bone piles, mushroom clusters and barrels, crystal clusters and rune circles, braziers and anvils, altar slabs and blood-red rugs.
+- **90 named species.** Nine passes assign each of 10 bodies a different pairing of behaviour and affix. The 10 behaviours include pursuit, erratic flight, ambush, spitting, charging, summoning, phasing, healing, leaping and splitting. The 10 affixes change speed, inflict poison or frost, add fire shots, reduce damage, drain health, explode, shield, enlarge or spawn offspring. The pool grows from 5 species on floor 1 to all 90 on floor 20.
 
 The 10 bodies start from these base stats (speed in px/s, radius in px), before behaviour, affix and depth scaling:
 
@@ -73,10 +75,10 @@ Each of the 10 affixes is a concrete rule, not just a name:
 | Giant | ×1.65 HP, ×1.45 damage, ×1.28 radius |
 | Budding | On death, spawns 2 offspring (shared caps: 6 living offspring, 12 spawned per floor; offspring cannot reproduce) |
 
-- **24 named bosses.** Each floor has an enlarged roster species with one of 6 rotating patterns — radial burst, summon wave, triple charge, below-half-health enrage, an 18-shot spiral barrage, or an ink siphon that drags you in and drinks your ink. The floor-24 final boss tears the page at half health: phase II is faster, hits harder, inks in reinforcements and cycles its pattern sooner. Kill every enemy, including offspring, to ink in the red stairs. Descending restores up to 16 HP and keeps your pack, gold and relics. Take the stairs after clearing floor 24 to win.
+- **30 named bosses.** Each floor has an enlarged roster species with one of 6 rotating patterns — radial burst, summon wave, triple charge, below-half-health enrage, an 18-shot spiral barrage, or an ink siphon that drags you in and drinks your ink. The floor-30 final boss tears the page at half health: phase II is faster, hits harder, inks in reinforcements and cycles its pattern sooner. Kill every enemy, including offspring, to ink in the red stairs. Descending restores up to 16 HP and keeps your pack, gold and relics. Take the stairs after clearing floor 30 to win.
 - **8 to 16 starting monsters per floor**, including the boss. Floor `n` starts with `8 + round(8 × (n − 1) / 23)`, for 288 across a run before reinforcements. HP, speed and damage scale with depth. Summoning and splitting share a limit of 6 living offspring and 12 spawned per floor. Offspring cannot reproduce.
-- **48 locks: 24 barred doors and 24 locked chests.** Each floor has 2 reachable keys, 1 door and 1 chest. Touch a lock to spend a key. Walk inside the open alcove for a relic. A chest gives its relic immediately. Both are optional.
-- **138 traps of 6 kinds (spike, slick ink, ember vent, snare rune, void maw that drags you in, ink leech that steals gold) and 8 shrines.** Floor `n` has `2 + floor(n / 6)` traps, 88 across a run, cycling through spike (damage), slick ink (slows you), ember vent (burns) and snare rune (locks your dash). Gold warns of a strike, the trap's own colour means it is live, and clearing the floor disarms them. Every third floor has a violet altar. Touch it and pick 1 of 3 different relics.
+- **60 locks: 30 barred doors and 30 locked chests.** Each floor has 2 reachable keys, 1 door and 1 chest. Touch a lock to spend a key. Walk inside the open alcove for a relic. A chest gives its relic immediately. Both are optional.
+- **265 traps of 8 kinds and 10 shrines.** Floor `n` has `4 + floor(n / 3)` traps, 265 across a run, cycling through spike, slick ink, ember vent, snare rune, void maw, ink leech, frost vent and magnet rune. Gold warns of a strike, the trap's own colour means it is live, and clearing the floor disarms them. Every third floor has a violet altar. Touch it and pick 1 of 3 different relics.
 
 All 4 trap kinds share one timing cycle: each trap warns in gold for .82 seconds, then goes live in its own colour for .94 seconds of every 3.4-second cycle, and strikes only if you are within 29 px while it is live (at most once per 1.4 seconds per trap; clearing the floor disarms them all). Kinds rotate as `(floor - 1 + i) % 4`, so every floor mixes them:
 
@@ -86,11 +88,11 @@ All 4 trap kinds share one timing cycle: each trap warns in gold for .82 seconds
 | Slick ink | Chilled 1.4 seconds: move speed x0.62 |
 | Ember vent | `5 + floor(n / 6)` damage (5 on floor 1, 9 on floor 24), plus poison for 2 seconds at 2 damage per tick |
 | Snare rune | Dash locked for 1.2 seconds and chilled .8 seconds (move speed x0.62) |
-- **6 merchants and 12 feats.** Floors 2, 6, 10, 14, 18 and 22 host a margin merchant: touch the stall and spend gold on a potion (30), a bomb (50) or a relic (120), one purchase per stall. Twelve feats (First Stitch, Stitch Five, Circle Five, Rampage Eight, Elite Eraser, Boss Breaker, Contractor x3, Lockpicker x5, Relic Hoard x10, Gilded Haul 300, Halfway Down, Final Sheet) toast as you earn them, list in the relic ledger, and stamp onto the settlement sheet.
+- **8 merchants and 16 feats.** Floors 2, 6, 10, 14, 18, 22, 26 and 30 host a margin merchant: touch the stall and spend gold on a potion (30), a bomb (50) or a relic (120), one purchase per stall. Sixteen feats (First Stitch, Stitch Five, Circle Five, Rampage Eight, Elite Eraser, Boss Breaker, Contractor x3, Lockpicker x5, Relic Hoard x10, Gilded Haul 300, Halfway Down, Final Sheet, Frenzy Unleashed, Rift Runner x5, Twin Sprite Bond, Blood Moon Survivor) toast as you earn them, list in the relic ledger, and stamp onto the settlement sheet.
 
 ## Build a chain reaction
 
-**72 relics** come from 24 effects with 3 trigger variants each. The seven trigger types are passive, kill, blast, dash, hurt, pickup and floor clear. Duplicates add, multiply or improve the chance of triggering. Relics can drop from ordinary monsters. Bosses always drop one.
+**96 relics** come from 32 effects with 3 trigger variants each. The seven trigger types are passive, kill, blast, dash, hurt, pickup and floor clear. Duplicates add, multiply or improve the chance of triggering. Relics can drop from ordinary monsters. Bosses always drop one.
 
 The 20 effect families below each come in 3 trigger variants (P = Always/Eternal, K = On kill/Reaper’s, B = On blast/Echoing, D = On dash/Fleet, H = On hurt/Scarred, L = On pickup/Seeker’s, F = On clear/Vault). The value shown is the base: a non-passive variant scales it ×1.5 (stat variants then last 7 seconds; chance variants roll that chance per copy), and the 2 floor-clear variants (Aegis, Powder) always proc:
 
@@ -143,7 +145,7 @@ Every gilded elite also scales to ×2.2 HP, ×1.3 damage and ×1.25 radius. Its 
 | Splitting | Summons 2 offspring when killed |
 | Bombardier | Fires a bomb shot every 3.2 seconds (first after 2.2 seconds) |
 
-Boss patterns rotate as `(floor − 1) % 6`, so each of the 6 governs exactly 4 floors. A boss is its species scaled to ×1.8 radius, ×1.32 damage and ×0.85 speed, with HP ×(3.35 + .125 × (floor − 1)) × (1 + .072 × (floor − 1)). Timed patterns fire on a 5.8-second cycle (first after 3 seconds); Enrage instead triggers once:
+Boss patterns rotate as `(floor − 1) % 6`, so each of the 6 governs exactly 5 floors. A boss is its species scaled to ×1.8 radius, ×1.32 damage and ×0.85 speed, with HP ×(3.35 + .125 × (floor − 1)) × (1 + .072 × (floor − 1)). Timed patterns fire on a 5.8-second cycle (first after 3 seconds); Enrage instead triggers once:
 
 | Boss pattern | Effect |
 | --- | --- |
@@ -156,7 +158,7 @@ Boss patterns rotate as `(floor − 1) % 6`, so each of the 6 governs exactly 4 
 
 On floor 24, dropping below half HP also triggers phase II once: move speed ×1.3, damage ×1.25, pattern cycle 5.8 → 4.2 seconds, and 3 reinforcements summoned.
 
-The 8 mutators rotate deterministically (`(floor − 1) % 8`), so each one governs exactly 3 of the 24 floors:
+The 12 mutators rotate deterministically (`(floor − 1) % 12`), so each one governs 2-3 of the 30 floors:
 
 | Mutator | Effect |
 | --- | --- |
@@ -173,7 +175,7 @@ The 4 bounty contracts rotate the same way (`(floor − 1) % 4`, 6 floors each):
 
 Kill streaks feed the pen: at a streak of 3 or more, circle-blasts deal ×1.2 damage (the HUD streak counter turns gold and reads STREAK ×1.2), and erasing a boss restores 10 blood-ink.
 
-The streak itself runs on a 1.65-second chain window: every kill adds 1 to the streak and refreshes the window to 1.65 seconds, and if it lapses the streak resets to 0. The x1.2 bonus applies only to your own (depth-0) circle-blasts cast while the streak is 3 or more, not to chained secondary blasts. Kills announce DOUBLE KILL at 2, TRIPLE KILL at 3 and RAMPAGE xN from 4, the run tracks your best streak, and reaching a streak of 4 completes that floor's streak contract where rolled. The 12 feats each toast once (2.6 seconds, with your running x/12 count) on these exact triggers:
+The streak itself runs on a 1.65-second chain window: every kill adds 1 to the streak and refreshes the window to 1.65 seconds, and if it lapses the streak resets to 0. The x1.2 bonus applies only to your own (depth-0) circle-blasts cast while the streak is 3 or more, not to chained secondary blasts. Kills announce DOUBLE KILL at 2, TRIPLE KILL at 3 and RAMPAGE xN from 4, the run tracks your best streak, and reaching a streak of 4 completes that floor's streak contract where rolled. The 16 feats each toast once (2.6 seconds, with your running x/16 count) on these exact triggers:
 
 | Feat | Trigger |
 | --- | --- |
@@ -188,7 +190,7 @@ The streak itself runs on a 1.65-second chain window: every kill adds 1 to the s
 | Relic Hoard x10 | Hold 10 relic copies in total |
 | Gilded Haul 300 | Gold reaches 300 |
 | Halfway Down | Reach floor 12 |
-| Final Sheet | Reach floor 24 |
+| Final Sheet | Reach floor 30 |
 
 Try an Echoing Conduit with an Echoing Prism, a Reaper’s Sun and an Eternal Lens. A blast can jump to a second target, fork into two more rings and land a critical hit. Kills can set off fresh blasts. Any combination can interact through the same effects. Secondary blasts go up to 4 levels deep, with at most 48 waiting and 8 processed per update.
 
