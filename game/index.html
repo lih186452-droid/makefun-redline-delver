@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>REDLINE DELVER — Circle 3+ monsters to stitch them. Ink is health. | 30 floors, 300 chambers, 90 species, 96 relics, 30 bosses</title>
+<title>REDLINE DELVER — Stitch monsters, close the ink circuit, overload it. Ink is health. | 30 floors, 300 chambers, 90 species, 96 relics, 30 bosses</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050d19}body{display:grid;place-items:center}canvas{display:block;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);touch-action:none;cursor:crosshair}
 </style>
@@ -126,6 +126,7 @@ function grant(id,quiet=false){
  const k=++s.tags[t];
  if(s.inventory.reduce((x,y)=>x+y,0)>=10)feat(8);
  if(!quiet&&k===2&&s.tags.filter(n=>n>=2).length>=2)tell('DUO BOON   /   two synergy tags resonate: +12% blast damage, +6% radius per pair',gold,2.6,true);
+ if(k===2||k===4)charge(10+4*s.tags.filter(n=>n>=2).length);
  if(!quiet&&(k===2||k===4))tell('SYNERGY   ·   '+tags[t].toUpperCase()+' ×'+k+'   /   '+bonus[t],colors[t],2.1,true);
  stats()
 }
@@ -148,6 +149,10 @@ function stats(){
  s.v=v
 }
 function heal(h){s.hp=clamp(s.hp+h,0,s.maxHp)}
+// INK CIRCUIT: one loop fusing stitch + beat + rift + cursed ink + relic synergies + sprites.
+// Stitching closes the circuit and charges it; a full circuit overloads on the next stitch.
+function charge(n){if(!(n>0)||s.overload)return;s.circuit=min(100,(s.circuit||0)+n);
+ if(s.circuit>=100){s.overload=true;big('CIRCUIT FULL!');tell('INK CIRCUIT FULL   /   next stitch OVERLOADS: chain blast + ink refund',gold,2.6);beep(1560,.14,'sine')}}
 function contractDone(kind){
  const ct=s.contract;if(!ct||ct.done||ct.kind!==kind)return;
  ct.done=true;s.gold+=30;gain(30,'GOLD');recover(6);s.contractsDone++;if(s.contractsDone>=3)feat(6);if(s.gold>=300)feat(9);
@@ -190,7 +195,7 @@ function restart(seed=Math.random()*4294967296){
  ended=mode='';demo=started=false;keys.clear();clock=page=0;hover=-1;
  s={seed:seed>>>0,hp:82,maxHp:100,gold:0,slain:0,potions:1,gems:0,keys:0,bombs:1,shield:0,
   ink:0,best:0,time:0,clears:0,boots:0,scroll:0,cold:0,poison:0,
-  inventory:relics.map(()=>0),buff:relics.map(()=>0),order:[],tags:tags.map(()=>0),seen:new Set(),feats:new Set(),contractsDone:0,locksOpened:0};
+  inventory:relics.map(()=>0),buff:relics.map(()=>0),order:[],tags:tags.map(()=>0),seen:new Set(),feats:new Set(),contractsDone:0,locksOpened:0,circuit:0,overload:false,overloads:0};
  makeFloor(1)
 }
 function enemy(spec,q,boss=null,child=false){
@@ -209,7 +214,7 @@ function makeFloor(n){
  s.objectiveUntil=n===1?clock+10:0;
  const carry=(s.news||[]).filter(msg=>msg.relic);
  Object.assign(s,{floor:n,walls:[],gaps:[],loot:[],mobs:[],traps:[],shots:[],fires:[],queue:[],fx:[],blasts:[],texts:[],news:[],
-  rings:[],shrine:null,well:null,rifts:null,riftCd:0,surge:false,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%12,contract:{kind:contracts[(n-1)%6][1],text:contracts[(n-1)%6][0],done:false},stitchSeq:0,frenzy:s.frenzy||0,duos:s.duos||0,cursed:!!(s.cursed&&!s.cursed.done),frenzyT:0,riftUses:s.riftUses||0});
+  rings:[],shrine:null,well:null,rifts:null,riftCd:0,surge:false,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%12,contract:{kind:contracts[(n-1)%6][1],text:contracts[(n-1)%6][0],done:false},stitchSeq:0,frenzy:s.frenzy||0,duos:s.duos||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,cursed:!!(s.cursed&&!s.cursed.done),frenzyT:0,riftUses:s.riftUses||0});
  shake=hitstop=0;mouse={};p={...room(0),r:13,face:0};
  s.name=pick(words('Silent Salt Drowned Iron Narrow Midnight Pale Ashen Hollow Brass Hidden Fallen'))+' '+pick(words('Scriptorium Sluice Gallery Foundry Reliquary Atrium Catacomb Threshold Vault Sanctum Cloister Quay'));
  const opening=n===1;
@@ -401,7 +406,7 @@ function summon(e,n){
 }
 function die(e,depth){
  s.slain++;s.streak++;s.chain=1.65;s.best=max(s.best,s.streak);if(s.best>=8)feat(3);if(e.elite)feat(4);if(e.boss)feat(5);if(s.mutator===5)recover(1);if(s.streak>=4)contractDone('streak');if(e.elite)contractDone('elite');
- s.frenzy=min(100,(s.frenzy||0)+(s.mutator===9?16:8));if(s.slain%6===0)contractDone('frenzy');
+ s.frenzy=min(100,(s.frenzy||0)+(s.mutator===9?16:8));if(e.stitchT>0)charge(3+(s.frenzyT>0?3:0));if(s.slain%6===0)contractDone('frenzy');
  if(s.frenzy>=100&&!(s.frenzyT>0)){s.frenzy=0;s.frenzyT=6;feat(12);big('INK FRENZY!');tell('INK FRENZY   /   6s of +50% blast radius and damage',red,2.6)}
  spillInk(e);
  fx(e,e.spec.color,e.boss?56:18);
@@ -431,8 +436,8 @@ function harm(e,dmg,depth=0,crit=false,splash=false){
 function hurt(dmg,e=null,dot=false){
  if(s.hp<=0||s.immune>0||s.stairs)return;
  s.immune=dot?.26:.78;
- if(s.shield>0){s.shield--;fx(p,gem,18);say('BLOCK',p,gem);beep(820);return}
- heal(-dmg);impact(dot?2:5,dot?0:.04);say('−'+dmg,p,red);fx(p,red,12);beep(90,.11,'triangle');
+ if(s.shield>0){s.shield--;charge(6);fx(p,gem,18);say('BLOCK +CIRCUIT',p,gem);beep(820);return}
+ heal(-dmg);s.circuit=max(0,(s.circuit||0)-dmg*2);if(s.circuit<100)s.overload=false;impact(dot?2:5,dot?0:.04);say('−'+dmg,p,red);fx(p,red,12);beep(90,.11,'triangle');
  if(!s.hp){ended='dead';mouse={};return}
  if(e){
   const a=e.spec.a;
@@ -446,7 +451,8 @@ function hurt(dmg,e=null,dot=false){
 const beatPhase=()=>((clock%.6)+.6)%.6/.6,onBeat=()=>{const b=beatPhase();return b<.2||b>.8};
 function cast(q,r,power=1,depth=0,targets=null){
  if(!s.hp)return;
- if(!depth&&onBeat()&&s.mobs.some(e=>e.hp>0&&dist(e,q)<r*s.v.reach+e.r)){power*=1.35;s.frenzy=min(100,(s.frenzy||0)+10);say('ON BEAT +35%',q,gold);beep(1320,.09,'sine')}
+ const wasBeat=!depth&&onBeat(),wasSurge=!depth&&s.surge;
+ if(wasBeat&&s.mobs.some(e=>e.hp>0&&dist(e,q)<r*s.v.reach+e.r)){power*=1.35;s.frenzy=min(100,(s.frenzy||0)+10);say('ON BEAT +35%',q,gold);beep(1320,.09,'sine')}
  if(!depth)s.objectiveUntil=min(s.objectiveUntil,clock);
  if(!depth&&s.frenzyT>0)r*=1.5;
  if(!depth&&s.surge){s.surge=false;r*=1.4;tell('RIFT SURGE   /   circle blast +40% radius','#d9b8ff',1.8)}
@@ -457,7 +463,14 @@ function cast(q,r,power=1,depth=0,targets=null){
   const gid=++s.stitchSeq;let n=0;
   for(const e of targets)if(e.hp>0){e.stitchId=gid;e.stitchT=4.5;n++}
   feat(0);if(n>=5)feat(1);
-  big('STITCHED ×'+n+'!');tell('REDLINE STITCH   /   stitched monsters share 35% of damage taken for 4.5s',red,2.4)
+  big('STITCHED ×'+n+'!');tell('REDLINE STITCH   /   shared damage + circuit charge'+(wasBeat?' ×2 ON BEAT':'')+(wasSurge?' · rift-fed':''),red,2.4);
+  if(s.overload){s.overload=false;s.circuit=0;s.overloads=(s.overloads||0)+1;power*=1.6;
+   const far=targets.filter(e=>e.hp>0).sort((a,b)=>dist(b,q)-dist(a,q))[0];
+   const next=s.mobs.filter(e=>e.hp>0&&e.stitchId!==gid).sort((a,b)=>dist(a,q)-dist(b,q))[0];
+   if(next)queue(next,120,1.1,1);if(far)queue(far,110,.9,1);
+   const refund=4+n+2*(s.duos||0);heal(refund);gain(refund,'INK');
+   big('CIRCUIT OVERLOAD!');tell('OVERLOAD   /   chain blast arcs onward · +'+refund+' blood-ink refunded',gold,2.8);impact(10,.12);beep(90,.3,'sawtooth')}
+  else{charge(n*4*(wasBeat?2:1)*(wasSurge?1.5:1)*(1+.25*(s.duos||0)));if(s.frenzyT>0)heal(n)}
  }
  proc('B',q,depth);
  const v=s.v,streakMul=depth===0&&s.streak>=3?1.2:1;
@@ -638,13 +651,13 @@ function collect(){
   if(l.locked||dist(p,l)>(l.k==='gold'?s.v.magnet:26))return true;
   grab(l);return false
  });
- if(s.well&&!s.well.used&&dist(p,s.well)<34&&s.hp<s.maxHp){s.well.used=true;recover(14);fx(s.well,red,26);ring(s.well,54,red,3);beep(520,.16,'triangle');tell('INK WELL   /   +14 blood-ink — one well per floor','#ff8a7a',2.4)}
+ if(s.well&&!s.well.used&&dist(p,s.well)<34&&s.hp<s.maxHp){s.well.used=true;recover(14);charge(20);fx(s.well,red,26);ring(s.well,54,red,3);beep(520,.16,'triangle');tell('INK WELL   /   +14 blood-ink · +20 circuit — one well per floor','#ff8a7a',2.4)}
  if(s.rifts&&s.age>=s.riftCd)for(let i=0;i<2;i++)if(dist(p,s.rifts[i])<30){
   const from=s.rifts[i],to=s.rifts[1-i];fx(from,'#c99aff',26);ring(from,54,'#c99aff',3);
-  p.x=to.x;p.y=to.y;s.riftCd=s.age+1.4;s.immune=max(s.immune,.8);s.surge=true;s.riftUses=(s.riftUses||0)+1;contractDone('rift');if(s.riftUses>=5)feat(13);
+  p.x=to.x;p.y=to.y;s.riftCd=s.age+1.4;s.immune=max(s.immune,.8);s.surge=true;charge(25);s.riftUses=(s.riftUses||0)+1;contractDone('rift');if(s.riftUses>=5)feat(13);
   fx(to,red,26);ring(to,64,red,3);beep(760,.18,'sine');
-  tell('INK RIFT   /   crossed the sheet — next circle blast surges +40% radius','#d9b8ff',2.4);break}
- if(s.cursed&&!s.cursed.done&&dist(p,s.cursed)<34&&s.hp>14){s.cursed.done=true;heal(-12);s.gold+=60;gain(60,'GOLD');grant(s.cursed.id);fx(s.cursed,'#c99aff',30);ring(s.cursed,60,'#c99aff',3);beep(220,.3,'sawtooth');tell('CURSED CHEST   /   −12 blood-ink for a relic + 60 gold','#d9b8ff',2.6)}
+  tell('INK RIFT   /   crossed the sheet — +25 circuit, next stitch surges +40% radius and charges ×1.5','#d9b8ff',2.4);break}
+ if(s.cursed&&!s.cursed.done&&dist(p,s.cursed)<34&&s.hp>14){s.cursed.done=true;heal(-12);charge(50);s.gold+=60;gain(60,'GOLD');grant(s.cursed.id);fx(s.cursed,'#c99aff',30);ring(s.cursed,60,'#c99aff',3);beep(220,.3,'sawtooth');tell('CURSED CHEST   /   −12 blood-ink for a relic + 60 gold + 50 circuit','#d9b8ff',2.6)}
  if(s.shrine&&dist(p,s.shrine)<30){mode='shrine';mouse={};keys.clear()}
  if(s.merchant&&!s.merchant.done&&s.age>=(s.merchant.cool||0)&&dist(p,s.merchant)<32){mode='merchant';mouse={};keys.clear()}
 }
@@ -655,7 +668,7 @@ function axes(){
 function dash(){
  let {x,y}=axes();if(!x&&!y){x=cos(p.face);y=sin(p.face)}
  const k=7/hypot(x,y);
- s.immune=max(.34,s.immune);s.dash=s.dashMax=s.v.cd*(onBeat()?.5:1);if(onBeat())say('ON BEAT DASH',p,gem);
+ s.immune=max(.34,s.immune);s.dash=s.dashMax=s.v.cd*(onBeat()?.5:1);if(onBeat()){charge(5);say('ON BEAT DASH +CIRCUIT',p,gem)}
  proc('D',p);
  const flame=s.fires.at(-1);
  for(let i=0;i<16;i++){
@@ -687,10 +700,10 @@ function update(dt){
  collect();
  // INK SPRITE companion: orbits the delver, zaps nearest monster, grows with depth
  s.petCd=(s.petCd??1.2)-dt;
- if(s.petCd<=0&&s.mobs.length){const near=s.mobs.filter(e=>e.hp>0&&dist(p,e)<320).sort((a,b)=>dist(p,a)-dist(p,b));
+ if(s.petCd<=0&&s.mobs.length){const near=s.mobs.filter(e=>e.hp>0&&dist(p,e)<320).sort((a,b)=>((b.stitchT>0)-(a.stitchT>0))||dist(p,a)-dist(p,b));
   if(near.length){s.petCd=s.mutator===8?.8:1.6;feat(14);
    near.slice(0,2).forEach((best,i)=>{const px=p.x+cos(s.age*2.4+i*3.14)*44,py=p.y+sin(s.age*2.4+i*3.14)*34-18;
-   s.fx.push({x1:px,y1:py,x2:best.x,y2:best.y,color:i?'#ff8a9a':'#7df0ff',t:.22});fx(best,i?'#ff8a9a':'#7df0ff',8);harm(best,8+s.floor,0,false,true)});beep(1180,.06,'sine')}}
+   s.fx.push({x1:px,y1:py,x2:best.x,y2:best.y,color:i?'#ff8a9a':'#7df0ff',t:.22});fx(best,i?'#ff8a9a':'#7df0ff',8);if(best.stitchT>0)charge(1);harm(best,8+s.floor+floor((s.circuit||0)/10)+2*(s.duos||0),0,false,true)});beep(1180,.06,'sine')}}
  if(!s.mobs.length&&!s.stairs){
   s.stairs=s.exit;s.stairs.ready=s.age+.55;s.clears=s.floor;s.shots=[];s.fires=[];s.queue=[];s.poison=0;
   proc('F',p);if(s.mutator===11)recover(8);fx(s.exit,red,26);beep(875,.22);
@@ -1873,6 +1886,8 @@ function floorTitle(){
 }
 function banners(){
  const {edge}=pal;
+ {const cw=s.overload?100:(s.circuit||0);box(440,548,400,13,'#0a1420',s.overload?gold:'#7df0ff88',1.2);box(442,550,396*cw/100,9,s.overload?gold:'#19b8d8');
+  mid(s.overload?'INK CIRCUIT FULL — STITCH TO OVERLOAD':'INK CIRCUIT '+floor(cw)+' / 100 — STITCH·BEAT·RIFT·CURSE FEED IT',640,558,11,s.overload?dark:ink)}
  {const fw=s.frenzyT>0?100:(s.frenzy||0);box(440,566,400,14,'#1a0a14','#ff4b5088',1.2);box(442,568,396*fw/100,10,s.frenzyT>0?'#ff2038':'#c40f2e');
   mid(s.frenzyT>0?'INK FRENZY '+s.frenzyT.toFixed(1)+'s — BLAST +50%':'INK FRENZY '+floor(fw)+' / 100 — KILLS FILL IT',640,577,11,ink);
   for(let i=0;i<4;i++)dot(872+i*22,573,5,floor(clock/.6)%4===i?gold:'#3a2a3a',gold,1);
@@ -2112,6 +2127,7 @@ function showcase(){
  s.traps=[{x:85,y:534,phase:2.9,kind:4},{x:215,y:406,phase:1.97,kind:1},{x:461,y:414,phase:2.8,kind:2},{x:980,y:202,phase:2.7,kind:5},{x:1160,y:412,phase:.2,kind:0},{x:640,y:534,phase:1.1,kind:6},{x:860,y:150,phase:2.2,kind:7}];
  s.walls.push({...segment(270,500,431,388),t:5});
  for(const i of [0,10,6,0,13,4,17,18,21,24,43,38,40])grant(i,true);
+ s.circuit=100;s.overload=true;s.overloads=3;
  blueprint();
  for(const [x,y] of [[252,369],[453,292],[600,429],[761,256],[890,460]])spillInk({x,y});
  for(const [a,d] of [[0,63],[.44,86],[1.28,105],[1.88,105],[2.8,78],[3.13,96],[3.55,72],[4.09,103],[5.25,102],[5.76,62],[6.46,114]]){
@@ -2128,7 +2144,7 @@ const summary=()=>Object.freeze({
  bosses:bosses.length,biomes:palettes.length,biome:pal.name,seed:s.seed,pool:pool(s.floor),
  monsterCount:s.mobs.filter(e=>e.hp>0).length,hp:s.hp,maxHp:s.maxHp,bossHp:s.boss.hp,bossTrait:traits[s.boss.boss.trait],bossPhase2:!!s.boss.phase2,shots:s.shots.length,stairs:!!s.stairs,
  gold:s.gold,keys:s.keys,potions:s.potions,bombs:s.bombs,shield:s.shield,slain:s.slain,ink:s.ink,ended,
- relicsHeld:s.order.length,stacks:s.inventory.reduce((a,b)=>a+b,0),synergies:s.tags.filter(n=>n>=2).length,props:s.props||0,streak:s.streak,mutator:mutators[s.mutator][0],contract:s.contract?{kind:s.contract.kind,done:s.contract.done}:null,elites:s.mobs.filter(e=>e.elite&&e.hp>0).length,eliteKind:(()=>{const e=s.mobs.find(u=>u.elite&&u.hp>0);return e?eliteKinds[e.eliteKind]:null})(),stitched:s.mobs.filter(e=>e.hp>0&&e.stitchT>0).length,traps:s.traps.length,trapKinds:s.traps.map(t=>trapKinds[t.kind||0][0]),feats:s.feats.size,featNames:[...s.feats].map(i=>featNames[i]),well:s.well?{x:s.well.x,y:s.well.y,used:s.well.used}:null,rifts:s.rifts?s.rifts.map(q=>({x:q.x,y:q.y})):null,surge:!!s.surge,merchant:!!s.merchant,merchantDone:!!s.merchant?.done,merchantPos:s.merchant?{x:s.merchant.x,y:s.merchant.y}:null,player:{x:Math.round(p.x),y:Math.round(p.y)},trapPos:s.traps.map(t=>({x:t.x,y:t.y,kind:t.kind||0})),lootPos:s.loot.filter(l=>!l.locked).map(l=>({k:l.k,x:l.x,y:l.y})),contractsDone:s.contractsDone,locksOpened:s.locksOpened,frenzy:s.frenzy||0,frenzyT:s.frenzyT||0,mutators:mutators.length,contracts:contracts.length,trapKindsTotal:trapKinds.length
+ relicsHeld:s.order.length,stacks:s.inventory.reduce((a,b)=>a+b,0),synergies:s.tags.filter(n=>n>=2).length,props:s.props||0,streak:s.streak,mutator:mutators[s.mutator][0],contract:s.contract?{kind:s.contract.kind,done:s.contract.done}:null,elites:s.mobs.filter(e=>e.elite&&e.hp>0).length,eliteKind:(()=>{const e=s.mobs.find(u=>u.elite&&u.hp>0);return e?eliteKinds[e.eliteKind]:null})(),stitched:s.mobs.filter(e=>e.hp>0&&e.stitchT>0).length,traps:s.traps.length,trapKinds:s.traps.map(t=>trapKinds[t.kind||0][0]),feats:s.feats.size,featNames:[...s.feats].map(i=>featNames[i]),well:s.well?{x:s.well.x,y:s.well.y,used:s.well.used}:null,rifts:s.rifts?s.rifts.map(q=>({x:q.x,y:q.y})):null,surge:!!s.surge,merchant:!!s.merchant,merchantDone:!!s.merchant?.done,merchantPos:s.merchant?{x:s.merchant.x,y:s.merchant.y}:null,player:{x:Math.round(p.x),y:Math.round(p.y)},trapPos:s.traps.map(t=>({x:t.x,y:t.y,kind:t.kind||0})),lootPos:s.loot.filter(l=>!l.locked).map(l=>({k:l.k,x:l.x,y:l.y})),contractsDone:s.contractsDone,locksOpened:s.locksOpened,frenzy:s.frenzy||0,frenzyT:s.frenzyT||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,mutators:mutators.length,contracts:contracts.length,trapKindsTotal:trapKinds.length
 });
 Object.defineProperty(window,'__redline',{value:Object.freeze({
  state:summary,jumpToFloor:jump,grantRandomRelics(n=1){
