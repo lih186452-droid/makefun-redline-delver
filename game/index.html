@@ -193,7 +193,7 @@ function makeFloor(n){
  s.objectiveUntil=n===1?clock+10:0;
  const carry=(s.news||[]).filter(msg=>msg.relic);
  Object.assign(s,{floor:n,walls:[],gaps:[],loot:[],mobs:[],traps:[],shots:[],fires:[],queue:[],fx:[],blasts:[],texts:[],news:[],
-  shrine:null,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%8,contract:{kind:contracts[(n-1)%4][1],text:contracts[(n-1)%4][0],done:false},stitchSeq:0});
+  rings:[],shrine:null,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%8,contract:{kind:contracts[(n-1)%4][1],text:contracts[(n-1)%4][0],done:false},stitchSeq:0});
  shake=hitstop=0;mouse={};p={...room(0),r:13,face:0};
  s.name=pick(words('Silent Salt Drowned Iron Narrow Midnight Pale Ashen Hollow Brass Hidden Fallen'))+' '+pick(words('Scriptorium Sluice Gallery Foundry Reliquary Atrium Catacomb Threshold Vault Sanctum Cloister Quay'));
  const opening=n===1;
@@ -247,7 +247,7 @@ function makeFloor(n){
  el.hp=el.max=round(el.max*2.2);el.damage=round(el.damage*1.3);el.r=round(el.r*1.25);
  if(el.eliteKind===0)el.speed*=1.45;
  if(opening)for(const k of ['gold','gem','potion'])s.loot.push({...socket(0),k});
- const drops=opening?['key','gem','gold']:['key','potion','gem','gem','gold','gold'];
+ const drops=opening?['key','gem','gold','gold','gem','potion','ink']:['key','potion','gem','gem','gold','gold'];
  for(const k of [...drops,pick(['bomb','shield','boots','heart','scroll','ink'])])s.loot.push({...free(),k});
  for(let i=1;i<ROOMS;i++)if(i!==bossRoom&&slots[i].length===9)s.loot.push({...socket(i),k:'gold'});
  if(n%3===0)s.shrine={...free(),choices:shuffle(seq(relics.length,i=>i)).slice(0,3)};
@@ -434,7 +434,7 @@ function cast(q,r,power=1,depth=0,targets=null){
  const v=s.v,streakMul=depth===0&&s.streak>=3?1.2:1;
  const before=s.slain;
  if(depth){ring(q,r,'#ff9877',2);ring(q,r*.72,gold,1)}
- else circleBlast(q,r,targets);
+ else{circleBlast(q,r,targets);if(targets.length>=3){s.rings.push({x:q.x,y:q.y,r:min(r,315),t:3,tick:.45});if(s.rings.length>3)s.rings.shift()}}
  fx(q,gold,depth?4:22);
  for(const e of targets){
   if(e.hp<=0)continue;
@@ -657,6 +657,8 @@ function update(dt){
  }
  s.fx=s.fx.filter(q=>{q.t-=dt;if(q.vx!==undefined){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=60*dt}return q.t>0});
  s.texts=s.texts.filter(q=>{q.y-=dt*28;return (q.t-=dt)>0});
+ for(const g of s.rings){g.t-=dt;g.tick-=dt;if(g.tick<=0){g.tick=.45;for(const e of s.mobs)if(e.hp>0&&abs(dist(e,g)-g.r)<30)harm(e,7,0,false,true)}}
+ s.rings=s.rings.filter(g=>g.t>0);
  s.blasts=s.blasts.filter(a=>(a.t-=dt)>0);
  if(s.big&&(s.big.t-=dt)<=0)s.big=null
 }
@@ -864,7 +866,7 @@ function detonation(a){
  const r=a.r*(.77+.23*reach+.09*t);
  local(a.x,a.y,1,t*.12);
  alpha(min(1,a.t*3));
- dot(0,0,r,'#4108197d');
+ dot(0,0,r,'#4108197d');dot(0,0,r*.84,'#ff8a2e30');dot(0,0,r*.55,'#ffc93e26');
  scribble(0,0,r,'#ed072c5c',18);
  scribble(0,0,r,'#ff1435',7);
  inkArc(r-2,-2.85,4.14,7,'#ff3743');
@@ -1556,6 +1558,8 @@ function firstCircle(){
   const radius=21+sin(clock*5+e.phase)*3;
   c.drawImage(seam,e.x+16-radius,e.y+13-radius,radius*2,radius*2)
  }
+ {const pack=s.mobs.filter(e=>dist(q,e)<=76);if(pack.length>=3){alpha(.55+.35*sin(clock*4));stitchThread([...pack]);alpha(1);
+  for(const e of pack){c.setLineDash([5,5]);c.lineDashOffset=-clock*30;dot(e.x,e.y,e.r+13,null,gold,2);c.setLineDash([])}}}
  plate('SHIFT + DRAG',q.x,q.y+98,gold,15)
 }
 function preview(q){
@@ -1751,7 +1755,7 @@ function footer(){
  });
  label('SYNERGIES',923,631,13,accent);
  const active=tags.map((t,i)=>i).filter(i=>s.tags[i]>=2);
- if(!active.length){tags.forEach((tg,i)=>{const x=935+i*39;gemShape(x,650,6,colors[i]);label(tg.toUpperCase().slice(0,3),x,668,9,colors[i],'center',38)});}
+ if(!active.length){tags.forEach((tg,i)=>{const x=928+(i%4)*84,y=i<4?649:668;gemShape(x+4,y-4,4.5,colors[i]);label(tg.toUpperCase(),x+14,y,11.5,colors[i],'left',66)});label('MATCH 2 OR 4 OF A TAG',1252,631,10,edge,'right')}
  else active.forEach((id,i)=>{
   const x=923+i%4*84,y=active.length<=4?660:i<4?649:667;
   gemShape(x+4,y-4,4,colors[id]);label(tags[id].toUpperCase()+' '+s.tags[id],x+14,y,12,colors[id],'left',65)
@@ -1874,6 +1878,8 @@ function settlement(){
  [['FLOORS CLEARED',s.clears+' / '+FLOORS],['MONSTERS ERASED',s.slain],['BEST STREAK',s.best],['GOLD RECOVERED',s.gold],['BLOOD-INK SPENT',s.ink],['FEATS EARNED',s.feats.size+' / 12'],['TIME ON SHEET',time]].forEach(([k,v],i)=>{
   label(k,-260,-62+i*34,15,gray);label(v,34,-62+i*34,21,dark,'right',135,true)
  });
+ if(s.order.length){label('RELICS COLLECTED  ×'+s.order.length,-260,186,13,gray);
+  s.order.slice(0,12).forEach((id,i)=>relicIcon(id,-238+i*42,202,.8))}
  local(164,47,1,-.23);alpha(.91);
  dot(0,0,93,null,stamp,5);dot(0,0,81,null,stamp,2);
  mid(win?'APPROVED':'REJECTED',0,6,23,stamp,143,true);
@@ -1890,7 +1896,7 @@ function outlined(text,x,y,size,color,limit,italic=false){
 function combatText(){
  const placed=[];
  for(const a of s.texts){
-  const damage=a.kind==='damage',sz=damage?(a.crit?23:20):a.kind?18:14;
+  const damage=a.kind==='damage',sz=damage?(a.crit?28:20):a.kind?18:14;
   const x=clamp(a.x,76,W-76);
   let y=clamp(a.y,Y+sz,B-6);
   if(damage){
@@ -1943,6 +1949,8 @@ function draw(){
   dot(f.x,f.y,f.r,color+'43',color);
   for(let i=-1;i<=1;i++)star(f.x+i*f.r*.46,f.y,8+sin(clock*7+i)*4,color)
  }
+ for(const g of s.rings){alpha(min(1,g.t));scribble(g.x,g.y,g.r,'#ff5a2a',5);scribble(g.x,g.y,g.r-7,'#ffb03a',2.4);
+  for(let i=0;i<14;i++){const a=i/14*TAU+clock*1.7;star(g.x+cos(a)*g.r,g.y+sin(a)*g.r,5+3*sin(clock*9+i*2.1),'#ffcf5e')}alpha(1)}
  for(const q of s.traps)if(visible(q,40))trap(q);
  treasure();for(const q of s.loot)if(visible(q,35))loot(q);
  if(s.stairs)stairs(s.stairs);
@@ -2002,11 +2010,11 @@ function showcase(){
  const pack=[[0,553,269,87],[59,676,221,126],[34,754,341,74],[3,679,438,92],[21,544,401,68]].map(([id,x,y,hit])=>{
   const e=enemy(roster[id],pos(x,y));
   e.stitchId=1;e.stitchT=4.5;e.hp=max(1,round(e.max*.37));
-  damageNumber(e,hit,hit>100);
+  if(hit>=87)damageNumber(e,hit,hit>100);
   if(id===21)s.texts.at(-1).x-=28;
   return e
  });
- circleBlast(center,168,pack);s.blasts[0].t=.415;
+ circleBlast(center,168,pack);s.blasts[0].t=.415;s.rings=[{x:640,y:329,r:168,t:3,tick:9}];
  big('RAMPAGE ×'+s.streak);s.big.t=1;s.contract.done=true;gain(30,'GOLD');gain(6,'INK');
  for(const [id,x,y] of [[12,163,230],[7,1148,277],[6,112,459],[3,239,511],[35,416,480],[17,919,504],[41,945,397],[50,1061,478]])enemy(roster[id],pos(x,y));
  const elite=s.mobs[6];elite.elite=true;elite.eliteKind=5;elite.bombCd=99;elite.hp=elite.max=round(elite.max*2.2);
@@ -2057,12 +2065,15 @@ function frame(ts){
  }
  draw();requestAnimationFrame(frame)
 }
-if(qp.has('demo'))showcase();
+if(qp.has('ledger')){restart(1);makeFloor(17);Object.assign(s,{hp:76,maxHp:112,slain:204,gold:395,gems:24,keys:2,bombs:4,potions:3,shield:1});
+ for(const i of [0,10,6,0,13,4,17,18,21,24,43,38,40])grant(i,true);
+ for(const i of [0,2,4,8,10])s.feats.add(i);mode='ledger';page=0}
+else if(qp.has('demo'))showcase();
 else{
  restart(qp.has('seed')?Number(qp.get('seed')):undefined);
  if(qp.has('stamp')){
   makeFloor(24);s.mobs=[];s.boss.hp=0;
-  Object.assign(s,{slain:326,best:14,gold:1245,ink:1048,time:1254,clears:24});for(const i of [0,1,2,3,4,5,6,7,8,9,10,11])s.feats.add(i);ended='win'
+  Object.assign(s,{slain:326,best:14,gold:1245,ink:1048,time:1254,clears:24});for(const i of [0,10,6,13,4,17,18,21,24,43,38,40])grant(i,true);for(const i of [0,1,2,3,4,5,6,7,8,9,10,11])s.feats.add(i);ended='win'
  }
 }
 requestAnimationFrame(frame);
