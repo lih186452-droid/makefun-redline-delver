@@ -151,7 +151,7 @@ function stats(){
 function heal(h){s.hp=clamp(s.hp+h,0,s.maxHp)}
 // INK CIRCUIT: one loop fusing stitch + beat + rift + cursed ink + relic synergies + sprites.
 // Stitching closes the circuit and charges it; a full circuit overloads on the next stitch.
-function charge(n){if(!(n>0)||s.overload)return;const was=circuitTier();s.circuit=min(100,(s.circuit||0)+n);
+function charge(n){if(!(n>0))return;if(s.overload){s.bank=min(50,(s.bank||0)+n*.5);return}const was=circuitTier();s.circuit=min(100,(s.circuit||0)+n);
  if(circuitTier()>was&&s.circuit<100){say('CIRCUIT TIER '+circuitTier(),p,gold);beep(1040+circuitTier()*160,.1,'sine')}
  if(s.circuit>=100){s.overload=true;big('CIRCUIT FULL!');tell('INK CIRCUIT FULL   /   next stitch OVERLOADS: chain blast + relays + echo + ink refund',gold,2.6);beep(1560,.14,'sine')}}
 // Circuit tiers: charge itself is power — 25/50/75 grant speed, blast and sprite strength.
@@ -168,6 +168,10 @@ function fireRelays(q,force=false){
  }
  return fired
 }
+const stormX=()=>((s.age*30+(s.floor||1)*211)%1560)-140;
+const inStorm=q=>abs(q.x-stormX())<150;
+function glyphTake(g){if(g.got)return;g.got=true;s.glyphsGot=(s.glyphsGot||0)+1;charge(7);fx(g,gem,16);ring(g,40,gem,3);say('GLYPH +CIRCUIT',g,gem);beep(990,.1,'sine');
+ if(s.glyphsGot%3===0){queue(p,150,1.05,1);heal(5);gain(5,'INK');big('GLYPH NOVA!');tell('GLYPH NOVA   /   3 glyphs discharge: nova blast + 5 blood-ink',gem,2.4)}}
 function contractDone(kind){
  const ct=s.contract;if(!ct||ct.done||ct.kind!==kind)return;
  ct.done=true;s.gold+=30;gain(30,'GOLD');recover(6);s.contractsDone++;if(s.contractsDone>=3)feat(6);if(s.gold>=300)feat(9);
@@ -210,7 +214,7 @@ function restart(seed=Math.random()*4294967296){
  ended=mode='';demo=started=false;keys.clear();clock=page=0;hover=-1;
  s={seed:seed>>>0,hp:82,maxHp:100,gold:0,slain:0,potions:1,gems:0,keys:0,bombs:1,shield:0,
   ink:0,best:0,time:0,clears:0,boots:0,scroll:0,cold:0,poison:0,
-  inventory:relics.map(()=>0),buff:relics.map(()=>0),order:[],tags:tags.map(()=>0),seen:new Set(),feats:new Set(),contractsDone:0,locksOpened:0,circuit:0,overload:false,overloads:0,relayHits:0,echoBlasts:0};
+  inventory:relics.map(()=>0),buff:relics.map(()=>0),order:[],tags:tags.map(()=>0),seen:new Set(),feats:new Set(),contractsDone:0,locksOpened:0,circuit:0,overload:false,overloads:0,relayHits:0,echoBlasts:0,bank:0,combo:0,comboT:0,glyphsGot:0,stormHits:0};
  makeFloor(1)
 }
 function enemy(spec,q,boss=null,child=false){
@@ -229,7 +233,7 @@ function makeFloor(n){
  s.objectiveUntil=n===1?clock+10:0;
  const carry=(s.news||[]).filter(msg=>msg.relic);
  Object.assign(s,{floor:n,walls:[],gaps:[],loot:[],mobs:[],traps:[],shots:[],fires:[],queue:[],fx:[],blasts:[],texts:[],news:[],
-  rings:[],shrine:null,well:null,rifts:null,riftCd:0,surge:false,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%12,contract:{kind:contracts[(n-1)%6][1],text:contracts[(n-1)%6][0],done:false},stitchSeq:0,frenzy:s.frenzy||0,duos:s.duos||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,cursed:!!(s.cursed&&!s.cursed.done),frenzyT:0,riftUses:s.riftUses||0,relays:[],echoes:[],relayHits:s.relayHits||0,echoBlasts:s.echoBlasts||0});
+  rings:[],shrine:null,well:null,rifts:null,riftCd:0,surge:false,stairs:null,spawned:0,explored:new Set([0]),dash:0,immune:0,streak:0,chain:0,big:null,age:0,flowTime:0,regen:0,poison:0,cold:0,mutator:(n-1)%12,contract:{kind:contracts[(n-1)%6][1],text:contracts[(n-1)%6][0],done:false},stitchSeq:0,frenzy:s.frenzy||0,duos:s.duos||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,cursed:!!(s.cursed&&!s.cursed.done),frenzyT:0,riftUses:s.riftUses||0,relays:[],echoes:[],relayHits:s.relayHits||0,echoBlasts:s.echoBlasts||0,bank:s.bank||0,combo:0,comboT:0,glyphsGot:s.glyphsGot||0,glyphs:[],anchors:[],stormT:0});
  shake=hitstop=0;mouse={};p={...room(0),r:13,face:0};
  s.name=pick(words('Silent Salt Drowned Iron Narrow Midnight Pale Ashen Hollow Brass Hidden Fallen'))+' '+pick(words('Scriptorium Sluice Gallery Foundry Reliquary Atrium Catacomb Threshold Vault Sanctum Cloister Quay'));
  const opening=n===1;
@@ -302,6 +306,10 @@ function makeFloor(n){
  // CONDUCTOR elite: stitch it for double charge; killing it arcs lightning into the pack.
  {const cand=s.mobs.filter(e=>!e.boss&&!e.elite);const cd=cand.length?pick(cand):null;
   if(cd){cd.conductor=true;cd.hp=cd.max=round(cd.max*2);cd.speed*=.9;cd.r=round(cd.r*1.18)}}
+ // GLYPH RUNES: 5 per floor (150/run). Walk or stitch over one: +7 circuit; every 3rd glyph novas.
+ s.glyphs=[0,2,4,6,8].map((i,k)=>{const q=room(i);return{x:q.x+(k%2?88:-88),y:q.y+(k<3?-72:72),got:false,k}});
+ // GRAVITY ANCHORS: 2 per floor (60/run). A stitch near one drags the whole pack into the knot.
+ s.anchors=[3,7].filter(i=>i!==bossRoom).map(i=>{const q=room(i);return{x:q.x,y:q.y+64,lit:0}});
  for(let i=0;i<4+floor(n/3);i++)s.traps.push({...free(),phase:rand()*3,kind:(n-1+i)%8,next:0});
  const fresh=[];
  for(const e of s.mobs)if(!s.seen.has(e.spec)){
@@ -488,17 +496,22 @@ function cast(q,r,power=1,depth=0,targets=null){
   const gid=++s.stitchSeq;let n=0;
   for(const e of targets)if(e.hp>0){e.stitchId=gid;e.stitchT=4.5;n++}
   feat(0);if(n>=5)feat(1);
+  s.combo=s.comboT>0?min(5,(s.combo||0)+1):1;s.comboT=4.5;
+  for(const g of s.glyphs||[])if(!g.got&&dist(g,q)<r*.8)glyphTake(g);
+  for(const an of s.anchors||[])if(dist(an,q)<300){an.lit=1.4;let pulled=0;
+   for(const e of s.mobs)if(e.hp>0&&!e.boss&&dist(e,an)<330){move(e,(q.x-e.x)*.34,(q.y-e.y)*.34);pulled++}
+   if(pulled){say('ANCHOR PULL ×'+pulled,an,'#c99aff');charge(3*pulled);ring(an,120,'#c99aff',3)}}
   big('STITCHED ×'+n+'!');tell('REDLINE STITCH   /   shared damage + circuit charge'+(wasBeat?' ×2 ON BEAT':'')+(wasSurge?' · rift-fed':''),red,2.4);
-  if(s.overload){s.overload=false;s.circuit=0;s.overloads=(s.overloads||0)+1;power*=1.6;
+  if(s.overload){s.overload=false;s.circuit=0;s.overloads=(s.overloads||0)+1;power*=1.6+(s.bank||0)/100;
    const far=targets.filter(e=>e.hp>0).sort((a,b)=>dist(b,q)-dist(a,q))[0];
    const next=s.mobs.filter(e=>e.hp>0&&e.stitchId!==gid).sort((a,b)=>dist(a,q)-dist(b,q))[0];
    if(next)queue(next,120,1.1,1);if(far)queue(far,110,.9,1);
    if(s.chaos){s.chaos=false;s.chaosRefund=true;const extra=s.mobs.filter(e=>e.hp>0&&e.stitchId!==gid&&e!==next).sort((a,b)=>dist(a,q)-dist(b,q)).slice(0,2);
     for(const e of extra)queue(e,120,1.1,1);big('CHAOS OVERLOAD!')}
    fireRelays(q,true);
-   const refund=(4+n+2*(s.duos||0))*(s.chaosRefund?2:1);s.chaosRefund=false;heal(refund);gain(refund,'INK');
+   const refund=round((4+n+2*(s.duos||0)+floor((s.bank||0)/5))*(s.chaosRefund?2:1));s.chaosRefund=false;s.bank=0;heal(refund);gain(refund,'INK');
    big('CIRCUIT OVERLOAD!');tell('OVERLOAD   /   chain blast arcs onward · +'+refund+' blood-ink refunded',gold,2.8);impact(10,.12);beep(90,.3,'sawtooth')}
-  else{const cond=targets.some(e=>e.conductor);charge(n*4*(wasBeat?2:1)*(wasSurge?1.5:1)*(1+.25*(s.duos||0))*(cond?2:1));if(cond)say('CONDUCTOR ×2 CHARGE',q,gold);if(s.frenzyT>0)heal(n)}
+  else{const cond=targets.some(e=>e.conductor);charge(n*4*(wasBeat?2:1)*(wasSurge?1.5:1)*(1+.25*(s.duos||0))*(cond?2:1)*(1+.18*((s.combo||1)-1))*(inStorm(q)?1.6:1));if(s.combo>1)say('STITCH COMBO ×'+s.combo,q,gold);if(inStorm(q))say('STORM ×1.6 CHARGE',q,'#7df0ff');if(cond)say('CONDUCTOR ×2 CHARGE',q,gold);if(s.frenzyT>0)heal(n)}
   // INK ECHO: every stitch leaves a ghost circle that re-blasts 1.1s later and feeds the circuit.
   s.echoes.push({x:q.x,y:q.y,r:min(r,240),power:.55+.12*circuitTier(),t:1.1});
   fireRelays(q,s.overload===false&&false);
@@ -693,6 +706,7 @@ function collect(){
   if(s.hp>cost){s.tithe.done=true;heal(-cost);s.circuit=100;s.overload=true;s.chaos=true;
    fx(s.tithe,red,34);ring(s.tithe,64,red,4);beep(180,.35,'sawtooth');big('CHAOS TITHE!');
    tell('CHAOS TITHE   /   −'+cost+' blood-ink: FULL circuit, next overload double-chains and refunds double','#ff8a7a',3)}}
+ for(const g of s.glyphs||[])if(!g.got&&dist(p,g)<30)glyphTake(g);
  if(s.shrine&&dist(p,s.shrine)<30){mode='shrine';mouse={};keys.clear()}
  if(s.merchant&&!s.merchant.done&&s.age>=(s.merchant.cool||0)&&dist(p,s.merchant)<32){mode='merchant';mouse={};keys.clear()}
 }
@@ -727,6 +741,9 @@ function update(dt){
  if(s.hp<12&&(s.regen-=dt)<=0){heal(1);s.regen=.7}
  if(s.poison>0){s.poison-=dt;if((s.poisonTick-=dt)<=0){hurt(2,null,true);s.poisonTick=1}}
  for(const rl of s.relays||[])rl.lit=max(0,(rl.lit||0)-dt);
+ for(const an of s.anchors||[])an.lit=max(0,(an.lit||0)-dt);
+ if(s.comboT>0&&(s.comboT-=dt)<=0)s.combo=0;
+ if(inStorm(p)){charge(2.2*dt);s.stormHits=(s.stormHits||0)+dt}
  if(s.echoes&&s.echoes.length){const ready=[];s.echoes=s.echoes.filter(e=>{e.t-=dt;if(e.t<=0){ready.push(e);return false}return true});
   for(const e of ready){const hits=s.mobs.filter(m=>m.hp>0&&dist(m,e)<e.r+m.r).length;s.echoBlasts=(s.echoBlasts||0)+1;
    if(hits>=2)charge(4+hits*2);say('INK ECHO',e,'#7df0ff');ring(e,e.r,'#7df0ff',3);cast(e,e.r,e.power,2)}}
@@ -740,7 +757,7 @@ function update(dt){
  // INK SPRITE companion: orbits the delver, zaps nearest monster, grows with depth
  s.petCd=(s.petCd??1.2)-dt;
  if(s.petCd<=0&&s.mobs.length){const near=s.mobs.filter(e=>e.hp>0&&dist(p,e)<320).sort((a,b)=>((b.stitchT>0)-(a.stitchT>0))||dist(p,a)-dist(p,b));
-  if(near.length){s.petCd=s.mutator===8?.8:1.6;feat(14);
+  if(near.length){s.petCd=(s.mutator===8?.8:1.6)*(inStorm(p)?.55:1);feat(14);
    near.slice(0,2).forEach((best,i)=>{const px=p.x+cos(s.age*2.4+i*3.14)*44,py=p.y+sin(s.age*2.4+i*3.14)*34-18;
    s.fx.push({x1:px,y1:py,x2:best.x,y2:best.y,color:i?'#ff8a9a':'#7df0ff',t:.22});fx(best,i?'#ff8a9a':'#7df0ff',8);if(best.stitchT>0)charge(1);harm(best,8+s.floor+floor((s.circuit||0)/10)+2*(s.duos||0)+3*circuitTier(),0,false,true)});beep(1180,.06,'sine')}}
  if(!s.mobs.length&&!s.stairs){
@@ -1928,7 +1945,7 @@ function banners(){
  const {edge}=pal;
  {const cw=s.overload?100:(s.circuit||0);box(440,548,400,13,'#0a1420',s.overload?gold:'#7df0ff88',1.2);box(442,550,396*cw/100,9,s.overload?gold:'#19b8d8');
   for(const tx of[25,50,75])box(442+396*tx/100,548,2,13,gold);
-  mid(s.overload?'INK CIRCUIT FULL — STITCH TO OVERLOAD VIA RELAYS + ECHO':'INK CIRCUIT '+floor(cw)+' / 100 · TIER '+circuitTier()+' — STITCH·RELAY·ECHO·BEAT FEED IT',640,558,11,s.overload?dark:ink)}
+  mid(s.overload?'INK CIRCUIT FULL — BANK '+floor(s.bank||0)+' · STITCH TO OVERLOAD (STORM·GLYPH·ANCHOR FEED IT)':'INK CIRCUIT '+floor(cw)+' / 100 · TIER '+circuitTier()+(s.combo>1?' · COMBO ×'+s.combo:'')+(inStorm(p)?' · IN STORM ×1.6':'')+' — STITCH·RELAY·ECHO·GLYPH·ANCHOR',640,558,11,s.overload?dark:ink)}
  {const fw=s.frenzyT>0?100:(s.frenzy||0);box(440,566,400,14,'#1a0a14','#ff4b5088',1.2);box(442,568,396*fw/100,10,s.frenzyT>0?'#ff2038':'#c40f2e');
   mid(s.frenzyT>0?'INK FRENZY '+s.frenzyT.toFixed(1)+'s — BLAST +50%':'INK FRENZY '+floor(fw)+' / 100 — KILLS FILL IT',640,577,11,ink);
   for(let i=0;i<4;i++)dot(872+i*22,573,5,floor(clock/.6)%4===i?gold:'#3a2a3a',gold,1);
@@ -2088,6 +2105,13 @@ function draw(){
  treasure();for(const q of s.loot)if(visible(q,35))loot(q);
  if(s.stairs)stairs(s.stairs);
  if(s.well)inkWell(s.well);
+{const sx=stormX();alpha(.16+.05*sin(clock*6));box(sx-150,116,300,464,'#19b8d8');alpha(1);
+  for(let i=0;i<9;i++){const yy=140+((clock*190+i*61)%420);line(sx-130+(i*37)%260,yy,sx-96+(i*37)%260,yy+26,'#7df0ff88',2)}
+  plate('INK STORM — STITCH INSIDE ×1.6 CHARGE',clamp(sx,250,1030),132,'#7df0ff',11)}
+ for(const g of s.glyphs||[])if(!g.got){glow(g.x,g.y,30,gem);star(g.x,g.y,13+3*sin(clock*5+g.k),gem);dot(g.x,g.y,4,ink);plate('GLYPH +CIRCUIT',g.x,g.y+26,gem,10)}
+ for(const an of s.anchors||[]){const lit=(an.lit||0)>0;glow(an.x,an.y,lit?56:38,'#a56bff');
+  scribble(an.x,an.y,30+5*sin(clock*4),'#c99aff',3);dot(an.x,an.y,8,lit?gold:'#c99aff',ink,1.6);
+  plate(lit?'ANCHOR PULL!':'GRAVITY ANCHOR — STITCH NEAR IT',an.x,an.y+46,'#d9b8ff',10)}
  for(const rl of s.relays||[]){const lit=(rl.lit||0)>0;glow(rl.x,rl.y,lit?52:34,lit?gold:'#19b8d8');
   poly([rl.x,rl.y-26,rl.x+13,rl.y+14,rl.x-13,rl.y+14],lit?'#4a3208':'#0a2436',lit?gold:'#7df0ff',2.4);
   dot(rl.x,rl.y-4,6+2*sin(clock*5+rl.x),lit?gold:'#7df0ff',ink,1.4);
@@ -2183,6 +2207,9 @@ function showcase(){
  s.circuit=100;s.overload=true;s.overloads=3;s.relayHits=17;s.echoBlasts=23;
  s.relays=[{x:512,y:196,cd:99,lit:1},{x:790,y:470,cd:99,lit:0},{x:1046,y:330,cd:99,lit:0}];
  s.echoes=[{x:640,y:329,r:205,power:.8,t:.7}];s.tithe={x:196,y:520,done:false};s.chaos=true;if(pack[0])pack[0].conductor=true;
+ s.bank=38;s.combo=3;s.comboT=4;s.age=14.2;s.glyphsGot=8;
+ s.glyphs=[{x:452,y:196,got:false,k:0},{x:828,y:452,got:false,k:1},{x:300,y:470,got:false,k:2}];
+ s.anchors=[{x:640,y:180,lit:1},{x:1010,y:500,lit:0}];
  blueprint();
  for(const [x,y] of [[252,369],[453,292],[600,429],[761,256],[890,460]])spillInk({x,y});
  for(const [a,d] of [[0,63],[.44,86],[1.28,105],[1.88,105],[2.8,78],[3.13,96],[3.55,72],[4.09,103],[5.25,102],[5.76,62],[6.46,114]]){
@@ -2199,7 +2226,7 @@ const summary=()=>Object.freeze({
  bosses:bosses.length,biomes:palettes.length,biome:pal.name,seed:s.seed,pool:pool(s.floor),
  monsterCount:s.mobs.filter(e=>e.hp>0).length,hp:s.hp,maxHp:s.maxHp,bossHp:s.boss.hp,bossTrait:traits[s.boss.boss.trait],bossPhase2:!!s.boss.phase2,shots:s.shots.length,stairs:!!s.stairs,
  gold:s.gold,keys:s.keys,potions:s.potions,bombs:s.bombs,shield:s.shield,slain:s.slain,ink:s.ink,ended,
- relicsHeld:s.order.length,stacks:s.inventory.reduce((a,b)=>a+b,0),synergies:s.tags.filter(n=>n>=2).length,props:s.props||0,streak:s.streak,mutator:mutators[s.mutator][0],contract:s.contract?{kind:s.contract.kind,done:s.contract.done}:null,elites:s.mobs.filter(e=>e.elite&&e.hp>0).length,eliteKind:(()=>{const e=s.mobs.find(u=>u.elite&&u.hp>0);return e?eliteKinds[e.eliteKind]:null})(),stitched:s.mobs.filter(e=>e.hp>0&&e.stitchT>0).length,traps:s.traps.length,trapKinds:s.traps.map(t=>trapKinds[t.kind||0][0]),feats:s.feats.size,featNames:[...s.feats].map(i=>featNames[i]),well:s.well?{x:s.well.x,y:s.well.y,used:s.well.used}:null,rifts:s.rifts?s.rifts.map(q=>({x:q.x,y:q.y})):null,surge:!!s.surge,merchant:!!s.merchant,merchantDone:!!s.merchant?.done,merchantPos:s.merchant?{x:s.merchant.x,y:s.merchant.y}:null,player:{x:Math.round(p.x),y:Math.round(p.y)},trapPos:s.traps.map(t=>({x:t.x,y:t.y,kind:t.kind||0})),lootPos:s.loot.filter(l=>!l.locked).map(l=>({k:l.k,x:l.x,y:l.y})),contractsDone:s.contractsDone,locksOpened:s.locksOpened,frenzy:s.frenzy||0,frenzyT:s.frenzyT||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,circuitTier:circuitTier(),relays:(s.relays||[]).length,relayHits:s.relayHits||0,echoes:(s.echoes||[]).length,echoBlasts:s.echoBlasts||0,tithe:!!(s.tithe&&!s.tithe.done),chaos:!!s.chaos,conductor:s.mobs.filter(e=>e.hp>0&&e.conductor).length,mutators:mutators.length,contracts:contracts.length,trapKindsTotal:trapKinds.length
+ relicsHeld:s.order.length,stacks:s.inventory.reduce((a,b)=>a+b,0),synergies:s.tags.filter(n=>n>=2).length,props:s.props||0,streak:s.streak,mutator:mutators[s.mutator][0],contract:s.contract?{kind:s.contract.kind,done:s.contract.done}:null,elites:s.mobs.filter(e=>e.elite&&e.hp>0).length,eliteKind:(()=>{const e=s.mobs.find(u=>u.elite&&u.hp>0);return e?eliteKinds[e.eliteKind]:null})(),stitched:s.mobs.filter(e=>e.hp>0&&e.stitchT>0).length,traps:s.traps.length,trapKinds:s.traps.map(t=>trapKinds[t.kind||0][0]),feats:s.feats.size,featNames:[...s.feats].map(i=>featNames[i]),well:s.well?{x:s.well.x,y:s.well.y,used:s.well.used}:null,rifts:s.rifts?s.rifts.map(q=>({x:q.x,y:q.y})):null,surge:!!s.surge,merchant:!!s.merchant,merchantDone:!!s.merchant?.done,merchantPos:s.merchant?{x:s.merchant.x,y:s.merchant.y}:null,player:{x:Math.round(p.x),y:Math.round(p.y)},trapPos:s.traps.map(t=>({x:t.x,y:t.y,kind:t.kind||0})),lootPos:s.loot.filter(l=>!l.locked).map(l=>({k:l.k,x:l.x,y:l.y})),contractsDone:s.contractsDone,locksOpened:s.locksOpened,frenzy:s.frenzy||0,frenzyT:s.frenzyT||0,circuit:s.circuit||0,overload:!!s.overload,overloads:s.overloads||0,circuitTier:circuitTier(),relays:(s.relays||[]).length,relayHits:s.relayHits||0,echoes:(s.echoes||[]).length,echoBlasts:s.echoBlasts||0,tithe:!!(s.tithe&&!s.tithe.done),chaos:!!s.chaos,conductor:s.mobs.filter(e=>e.hp>0&&e.conductor).length,bank:floor(s.bank||0),combo:s.combo||0,glyphs:(s.glyphs||[]).filter(g=>!g.got).length,glyphsGot:s.glyphsGot||0,anchors:(s.anchors||[]).length,stormX:round(stormX()),inStorm:inStorm(p),mutators:mutators.length,contracts:contracts.length,trapKindsTotal:trapKinds.length
 });
 Object.defineProperty(window,'__redline',{value:Object.freeze({
  state:summary,jumpToFloor:jump,grantRandomRelics(n=1){
